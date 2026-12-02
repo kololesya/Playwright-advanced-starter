@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
+import type { Order } from '../models/Order.js';
 import { NavigationSection } from './NavigationSection.js';
-import type { Order } from './types/Order.js';
 
 export class StockTradingPage {
     readonly page: Page;
@@ -14,10 +14,7 @@ export class StockTradingPage {
     // Locators
 
     tickerItem(ticker: string): Locator {
-        return this.page
-            .getByTestId('stock-list')
-            .getByRole('listitem')
-            .filter({ hasText: ticker });
+        return this.page.getByTestId('stock-list').getByRole('listitem').filter({ hasText: ticker });
     }
 
     currentPrice(): Locator {
@@ -61,9 +58,7 @@ export class StockTradingPage {
     }
 
     portfolioRows(): Locator {
-        return this.page
-            .getByTestId('portfolio-table')
-            .locator('tbody tr');
+        return this.page.getByTestId('portfolio-table').locator('tbody tr');
     }
 
     // Page methods

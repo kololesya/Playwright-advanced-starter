@@ -1,6 +1,6 @@
+import { test } from '@fixtures/base2.js';
+import { simulateSlowHydration } from '@helpers/slowHydration.js';
 import { expect } from '@playwright/test';
-import { test } from '../module2/pages/fixtures/base2.js';
-import { simulateSlowHydration } from './helpers/slowHydration.js';
 
 /**
  * Lecture: Waiting for hydration

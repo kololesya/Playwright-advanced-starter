@@ -2,16 +2,16 @@
 
 🇬🇧 English version: [NOTES.en.md](NOTES.en.md)
 
-> **Главная идея:** базовый Playwright учит *писать* тесты. Продвинутый уровень учит делать так, чтобы 500 тестов можно было поддерживать: без дублей, без flaky, без утечек секретов.
+> **Главная идея:** базовый Playwright учит _писать_ тесты. Продвинутый уровень учит делать так, чтобы 500 тестов можно было поддерживать: без дублей, без flaky, без утечек секретов.
 
 ## Лекции
 
-| Лекция | Суть |
-|---|---|
-| Introduction | Курс не про новые команды, а про организацию кода и надёжность |
-| Project overview and setup | Демо-приложение (Express на `:3000`) + конфиг, который сам его поднимает |
+| Лекция                         | Суть                                                                                                                                                     |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Introduction                   | Курс не про новые команды, а про организацию кода и надёжность                                                                                           |
+| Project overview and setup     | Демо-приложение (Express на `:3000`) + конфиг, который сам его поднимает                                                                                 |
 | Advanced features vs. patterns | **Features** — возможности Playwright (fixtures, `page.route`, `storageState`). **Patterns** — как организовать свой код (POM, factory, типы). Нужны оба |
-| Course overview | Дальше: POM → fixtures → антипаттерны → секреты → структура проекта |
+| Course overview                | Дальше: POM → fixtures → антипаттерны → секреты → структура проекта                                                                                      |
 
 ## Конфиг проекта: что за что отвечает
 
@@ -40,13 +40,13 @@ webServer: {
 
 Файл: `prerequisites.test.ts`
 
-| Тема | Пример |
-|---|---|
+| Тема                                      | Пример                                                                    |
+| ----------------------------------------- | ------------------------------------------------------------------------- |
 | Browser context = изолированный «профиль» | `await browser.newContext({ locale: 'es-ES', javaScriptEnabled: false })` |
-| Локаторы, по приоритету | `getByRole` → `getByLabel` / `getByText` → `getByTestId` → CSS/XPath |
-| Действия | `fill`, `click`, загрузка/скачивание файлов, диалоги |
-| API без браузера | fixture `request`: `await request.get(url)` |
-| Web-first assertions | `await expect(locator).toBeVisible()`, `toBeInViewport()` |
+| Локаторы, по приоритету                   | `getByRole` → `getByLabel` / `getByText` → `getByTestId` → CSS/XPath      |
+| Действия                                  | `fill`, `click`, загрузка/скачивание файлов, диалоги                      |
+| API без браузера                          | fixture `request`: `await request.get(url)`                               |
+| Web-first assertions                      | `await expect(locator).toBeVisible()`, `toBeInViewport()`                 |
 
 ## Связь с модулем 4
 

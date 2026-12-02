@@ -1,5 +1,5 @@
+import { test } from '@fixtures/base2.js';
 import { expect } from '@playwright/test';
-import { test } from '../module2/pages/fixtures/base2.js';
 
 /**
  * Lecture: Use better locators

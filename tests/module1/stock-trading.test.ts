@@ -1,8 +1,8 @@
+import { PageFactory } from '@pages/PageFactory.js';
 import { expect, test } from '@playwright/test';
-import { PageFactory } from '../module2/pages/Pages.js';
 
 test.describe('Stock trading', () => {
-    test('Buying shares updates the cash balance and portfolio', async ({ page }) => {
+    test('Buying shares updates the cash balance and portfolio', { tag: '@smoke' }, async ({ page }) => {
         const { stockTradingPage } = new PageFactory(page);
         await stockTradingPage.goto();
 
@@ -23,10 +23,7 @@ test.describe('Stock trading', () => {
 
         const portfolioRows = stockTradingPage.portfolioRows();
 
-        await expect(
-            portfolioRows,
-            'The purchased stock should appear in the portfolio',
-        ).toHaveCount(1);
+        await expect(portfolioRows, 'The purchased stock should appear in the portfolio').toHaveCount(1);
 
         const stockRow = portfolioRows.first();
 

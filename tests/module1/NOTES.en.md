@@ -2,16 +2,16 @@
 
 🇷🇺 Russian version: [NOTES.md](NOTES.md)
 
-> **Key idea:** basic Playwright teaches you to *write* tests. Advanced Playwright teaches you to keep 500 tests *maintainable*: no duplication, no flakiness, no leaked secrets.
+> **Key idea:** basic Playwright teaches you to _write_ tests. Advanced Playwright teaches you to keep 500 tests _maintainable_: no duplication, no flakiness, no leaked secrets.
 
 ## Lectures
 
-| Lecture | Takeaway |
-|---|---|
-| Introduction | The course is not about new commands; it is about code organization and reliability |
-| Project overview and setup | Demo app (Express on `:3000`) + a config that starts it automatically |
+| Lecture                        | Takeaway                                                                                                                                                                |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Introduction                   | The course is not about new commands; it is about code organization and reliability                                                                                     |
+| Project overview and setup     | Demo app (Express on `:3000`) + a config that starts it automatically                                                                                                   |
 | Advanced features vs. patterns | **Features** are Playwright capabilities (fixtures, `page.route`, `storageState`). **Patterns** are how you organize your own code (POM, factory, types). You need both |
-| Course overview | Next: POM → fixtures → anti-patterns → secrets → project structure |
+| Course overview                | Next: POM → fixtures → anti-patterns → secrets → project structure                                                                                                      |
 
 ## Project config, line by line
 
@@ -40,13 +40,13 @@ webServer: {
 
 File: `prerequisites.test.ts`
 
-| Topic | Example |
-|---|---|
+| Topic                                | Example                                                                   |
+| ------------------------------------ | ------------------------------------------------------------------------- |
 | Browser context = isolated "profile" | `await browser.newContext({ locale: 'es-ES', javaScriptEnabled: false })` |
-| Locators, by priority | `getByRole` → `getByLabel` / `getByText` → `getByTestId` → CSS/XPath |
-| Actions | `fill`, `click`, file upload/download, dialogs |
-| API without a browser | `request` fixture: `await request.get(url)` |
-| Web-first assertions | `await expect(locator).toBeVisible()`, `toBeInViewport()` |
+| Locators, by priority                | `getByRole` → `getByLabel` / `getByText` → `getByTestId` → CSS/XPath      |
+| Actions                              | `fill`, `click`, file upload/download, dialogs                            |
+| API without a browser                | `request` fixture: `await request.get(url)`                               |
+| Web-first assertions                 | `await expect(locator).toBeVisible()`, `toBeInViewport()`                 |
 
 ## Link to module 4
 

@@ -6,26 +6,28 @@
 
 ## Лекции
 
-| Лекция | Суть |
-|---|---|
-| POM: One pattern, many variations | POM — не один шаблон, а лестница уровней. Чем выше уровень, тем меньше деталей в тесте |
-| Using AI to write scripts without POM | AI без контекста генерирует «сырые» скрипты: локаторы копируются в каждый тест |
-| **Level 1: Encapsulating the locators** | Локаторы переезжают в класс страницы |
-| **Level 2: Encapsulating the actions** | Последовательности действий становятся методами |
-| **Level 3: Encapsulating assertions** | Проверки тоже в методах страницы, но аккуратно (см. ниже) |
-| Using AI with POM | Если дать AI готовые Page Objects как контекст, сгенерированные тесты переиспользуют методы, а не плодят локаторы |
-| Breaking up page classes | Общие части (навигация) выносятся в компоненты |
-| Creating custom types | Данные теста описываются типом (`Order`) |
-| Creating a page factory | Один объект создаёт все страницы сразу |
+| Лекция                                  | Суть                                                                                                              |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| POM: One pattern, many variations       | POM — не один шаблон, а лестница уровней. Чем выше уровень, тем меньше деталей в тесте                            |
+| Using AI to write scripts without POM   | AI без контекста генерирует «сырые» скрипты: локаторы копируются в каждый тест                                    |
+| **Level 1: Encapsulating the locators** | Локаторы переезжают в класс страницы                                                                              |
+| **Level 2: Encapsulating the actions**  | Последовательности действий становятся методами                                                                   |
+| **Level 3: Encapsulating assertions**   | Проверки тоже в методах страницы, но аккуратно (см. ниже)                                                         |
+| Using AI with POM                       | Если дать AI готовые Page Objects как контекст, сгенерированные тесты переиспользуют методы, а не плодят локаторы |
+| Breaking up page classes                | Общие части (навигация) выносятся в компоненты                                                                    |
+| Creating custom types                   | Данные теста описываются типом (`Order`)                                                                          |
+| Creating a page factory                 | Один объект создаёт все страницы сразу                                                                            |
 
 ## Уровни POM на твоём коде
 
 Было (`module1/sample.test.ts`): всё в тесте.
+
 ```ts
 await page.getByTestId('stock-list').getByRole('listitem').filter({ hasText: 'MSFT' }).click();
 ```
 
-**Level 1, локаторы** (`StockTradingPage2.ts`): тест всё ещё сам кликает, но не знает селекторов.
+**Level 1, локаторы** (`src/pages/StockTradingPage.ts`): тест всё ещё сам кликает, но не знает селекторов.
+
 ```ts
 tickerItem(ticker: string): Locator {
     return this.page.getByTestId('stock-list').getByRole('listitem').filter({ hasText: ticker });
@@ -35,6 +37,7 @@ await stockTradingPage.tickerItem('MSFT').click();
 ```
 
 **Level 2, действия**: тест читается как сценарий.
+
 ```ts
 async selectTicker(ticker: string) { await this.tickerItem(ticker).click(); }
 async createOrder(order: Order) { /* fill price, fill qty, Buy/Sell */ }
@@ -49,11 +52,14 @@ await stockTradingPage.createOrder({ price: '100', quantity: '1', side: 'Buy' })
 
 ## Компоненты: разбивка страниц
 
-`NavigationSection.ts` — навигация есть на обеих страницах, поэтому она отдельный класс, который страница *содержит*:
+`NavigationSection.ts` — навигация есть на обеих страницах, поэтому она отдельный класс, который страница _содержит_:
+
 ```ts
 export class StockTradingPage {
     readonly navigation: NavigationSection;
-    constructor(page: Page) { this.navigation = new NavigationSection(page); }
+    constructor(page: Page) {
+        this.navigation = new NavigationSection(page);
+    }
 }
 // тест:
 await stockTradingPage.navigation.clickAnalyticsLink();
@@ -62,24 +68,28 @@ await stockTradingPage.navigation.clickAnalyticsLink();
 
 ## Свои типы
 
-`types/Order.ts`:
+`src/models/Order.ts`:
+
 ```ts
 export interface Order {
     price: string;
     quantity: string;
-    side: 'Buy' | 'Sell';   // union: опечатка 'buy' не скомпилируется
+    side: 'Buy' | 'Sell'; // union: опечатка 'buy' не скомпилируется
 }
 ```
 Вместо 4 параметров `createOrder(price, qty, side, ...)` передаётся один объект: читаемо и легко расширять.
 
 ## Page Factory
 
-`Pages.ts`:
+`src/pages/PageFactory.ts`:
+
 ```ts
 export class PageFactory {
     readonly stockTradingPage: StockTradingPage;
     readonly analyticsPage: AnalyticsPage;
-    constructor(page: Page) { /* new ... для каждой страницы */ }
+    constructor(page: Page) {
+        /* new ... для каждой страницы */
+    }
 }
 // тест:
 const { stockTradingPage, analyticsPage } = new PageFactory(page);

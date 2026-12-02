@@ -6,15 +6,15 @@
 
 ## Lectures
 
-| Lecture | Takeaway | In the code |
-|---|---|---|
-| Creating your first custom fixture | `test.extend` + `use()` | `fixtures/base2.ts` → `stockPage`, `analyticsPage` |
-| Overriding existing fixtures | A fixture with a built-in name (`page`) receives the original and extends it | `base.ts` → `page: async ({ page }, use)` |
-| Console monitoring | Catch page JS errors | `page.on('pageerror', ...)` |
-| HTTP monitoring | Catch responses with status ≥ 400 | `page.on('response', ...)` + `expect.soft` |
-| Configuring fixtures | Turn behavior on/off from the config | `failOnJSError: [true, { option: true }]` |
-| Creating own strict test function | A separate `strictTest` with monitoring; plain `test` without it | `base2.ts` → `strictTest` |
-| More on fixtures | Overview: scope, auto, box | — |
+| Lecture                            | Takeaway                                                                     | In the code                                            |
+| ---------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Creating your first custom fixture | `test.extend` + `use()`                                                      | `src/fixtures/base2.ts` → `stockPage`, `analyticsPage` |
+| Overriding existing fixtures       | A fixture with a built-in name (`page`) receives the original and extends it | `base.ts` → `page: async ({ page }, use)`              |
+| Console monitoring                 | Catch page JS errors                                                         | `page.on('pageerror', ...)`                            |
+| HTTP monitoring                    | Catch responses with status ≥ 400                                            | `page.on('response', ...)` + `expect.soft`             |
+| Configuring fixtures               | Turn behavior on/off from the config                                         | `failOnJSError: [true, { option: true }]`              |
+| Creating own strict test function  | A separate `strictTest` with monitoring; plain `test` without it             | `base2.ts` → `strictTest`                              |
+| More on fixtures                   | Overview: scope, auto, box                                                   | —                                                      |
 
 ## The skeleton to know by heart
 
@@ -24,9 +24,10 @@ import { test as base, expect } from '@playwright/test';
 type MyFixtures = { stockPage: StockTradingPage };
 
 export const test = base.extend<MyFixtures>({
-    stockPage: async ({ page }, use) => {   // 1. order (dependency)
-        const stockPage = new StockTradingPage(page);   // 2. cook
-        await use(stockPage);               // 3. serve: the test runs HERE
+    stockPage: async ({ page }, use) => {
+        // 1. order (dependency)
+        const stockPage = new StockTradingPage(page); // 2. cook
+        await use(stockPage); // 3. serve: the test runs HERE
         // 4. clean up: code after use = teardown
     },
 });
@@ -35,21 +36,23 @@ export { expect };
 
 **Mnemonic: "Order → cook → serve → clean up".**
 
-| Detail | Why |
-|---|---|
-| `test as base` | Our version takes the name `test`, so the original is renamed to avoid a name clash |
-| `<MyFixtures>` | The type powers autocomplete and checks `({ stockPage })` in tests |
-| `await use(x)` | The function "pauses" for the duration of the test. Without `await` or `use`, the test won't run |
-| Tests import `test` from **your** file | Otherwise the fixtures don't exist |
+| Detail                                 | Why                                                                                              |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `test as base`                         | Our version takes the name `test`, so the original is renamed to avoid a name clash              |
+| `<MyFixtures>`                         | The type powers autocomplete and checks `({ stockPage })` in tests                               |
+| `await use(x)`                         | The function "pauses" for the duration of the test. Without `await` or `use`, the test won't run |
+| Tests import `test` from **your** file | Otherwise the fixtures don't exist                                                               |
 
 ## How fixtures behave
 
 - **Lazy.** Only what the test names in its parameters is created. `({ analyticsPage })` → `stockPage` is not created.
 - **Fresh for each test** (default scope is `test`).
 - **Nested like Russian dolls.** `stockPage` depends on `page`, so the order is:
+
   ```
   page: before → stockPage: before → TEST → stockPage: after → page: after
   ```
+
   Teardown runs in reverse, like closing brackets `( [ test ] )`.
 
 ## Overriding `page` + monitoring
@@ -68,11 +71,11 @@ page: async ({ page, failOnJSError }, use) => {
 },
 ```
 
-| Event | What it catches |
-|---|---|
-| `pageerror` | Uncaught JS exceptions on the page (`throw new Error(...)`) |
+| Event                                  | What it catches                                                  |
+| -------------------------------------- | ---------------------------------------------------------------- |
+| `pageerror`                            | Uncaught JS exceptions on the page (`throw new Error(...)`)      |
 | `console` (+ `msg.type() === 'error'`) | `console.error(...)` calls. A different event, don't mix them up |
-| `response` | Every HTTP response: handy for catching 404/500 |
+| `response`                             | Every HTTP response: handy for catching 404/500                  |
 
 `expect.soft` doesn't stop the test; it collects all failures and fails at the end. That's right for monitoring: you see every problem at once.
 
@@ -103,11 +106,11 @@ You choose which tests need strictness: `test(...)` for functional checks, `stri
 
 ## More on fixtures (briefly)
 
-| Setting | Meaning |
-|---|---|
+| Setting               | Meaning                                                                      |
+| --------------------- | ---------------------------------------------------------------------------- |
 | `{ scope: 'worker' }` | One instance per worker instead of per test (expensive resources: login, DB) |
-| `{ auto: true }` | The fixture runs for every test, even if not named |
-| `box: true` / `title` | How the fixture appears in the report (hide steps / give a name) |
+| `{ auto: true }`      | The fixture runs for every test, even if not named                           |
+| `box: true` / `title` | How the fixture appears in the report (hide steps / give a name)             |
 
 ## Interview answers
 

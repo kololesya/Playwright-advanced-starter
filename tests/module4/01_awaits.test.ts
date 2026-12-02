@@ -1,5 +1,5 @@
+import { test } from '@fixtures/base2.js';
 import { expect } from '@playwright/test';
-import { test } from '../module2/pages/fixtures/base2.js';
 
 /**
  * Lecture: Remember awaits
@@ -15,6 +15,7 @@ test.describe('Remember awaits', () => {
     test.fail('BAD: assertion without await', async ({ stockPage }) => {
         await stockPage.goto();
 
+        // biome-ignore lint/correctness/noPlaywrightMissingAwait: intentional anti-pattern for the lecture
         expect(stockPage.cashBalance()).toHaveText('0.00');
     });
 

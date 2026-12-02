@@ -1,6 +1,6 @@
+import { test } from '@fixtures/base2.js';
+import { simulateSlowHydration } from '@helpers/slowHydration.js';
 import { expect } from '@playwright/test';
-import { test } from '../module2/pages/fixtures/base2.js';
-import { simulateSlowHydration } from './helpers/slowHydration.js';
 
 /**
  * Lecture: Avoid bad waiting
@@ -49,8 +49,6 @@ test.describe('Avoid bad waiting', () => {
     test('GOOD: expect.poll for non-locator values', async ({ page, stockPage }) => {
         await stockPage.goto();
 
-        await expect
-            .poll(() => page.evaluate(() => sessionStorage.getItem('cash')))
-            .toBe('10000.00');
+        await expect.poll(() => page.evaluate(() => sessionStorage.getItem('cash'))).toBe('10000.00');
     });
 });
