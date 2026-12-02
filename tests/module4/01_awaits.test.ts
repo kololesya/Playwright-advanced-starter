@@ -28,7 +28,15 @@ test.describe('Remember awaits', () => {
     // the test ends, and the assertions are silently dropped.
     // This test is GREEN even though '0' is obviously a wrong price: a false positive.
     // That is worse than a red test, because nobody will look at it.
-    test('BAD: async callback inside forEach (false green)', async ({ stockPage }) => {
+    //
+    // SKIPPED ON PURPOSE: the abandoned click keeps running after this test ends
+    // and can fail the NEXT test in the same worker. A real run produced this in
+    // 03_waiting "BAD: hardcoded waitForTimeout":
+    //     Error: locator.click: Test ended.
+    //         at forEach (.../module4/01_awaits.test.ts:35:29)
+    // To see the false green yourself, remove `.skip` and run this file alone:
+    //     npx playwright test tests/module4/01_awaits.test.ts -g forEach
+    test.skip('BAD: async callback inside forEach (false green)', async ({ stockPage }) => {
         await stockPage.goto();
 
         ['MSFT', 'AAPL'].forEach(async (ticker) => {
