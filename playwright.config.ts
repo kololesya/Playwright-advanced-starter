@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import type {ConfigOptions} from "./tests/module2/pages/fixtures/base.js";
-
+import '@dotenvx/dotenvx/config';
 
 export default defineConfig <ConfigOptions>({
   
@@ -10,8 +10,8 @@ export default defineConfig <ConfigOptions>({
   workers: process.env.CI ? 1 : '50%',
     
   use: {
-    baseURL: 'http://localhost:3000/',
-    actionTimeout: 5000 
+    baseURL: process.env.BASE_URL,
+    actionTimeout: 5000
     ,
     headless: false,
     launchOptions: { slowMo: 1000 },
