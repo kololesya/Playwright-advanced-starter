@@ -2,7 +2,7 @@ import { test } from '@fixtures/base2.js';
 import { expect } from '@playwright/test';
 
 /**
- * Lecture: Test management tips
+ * Beyond the course: test markers (skip, fixme, fail, slow, tags, annotations)
  *
  * Every non-running or non-passing test must say WHY. Pick the right marker:
  *
