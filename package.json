@@ -4,7 +4,17 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:ui": "playwright test --ui",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:no-quarantine": "playwright test --grep-invert @quarantine",
+    "test:last-failed": "playwright test --last-failed",
+    "report": "playwright show-report",
+    "typecheck": "tsc --noEmit -p .",
+    "lint": "biome check ./src ./tests ./playwright.config.ts",
+    "format": "biome check --write ./src ./tests ./playwright.config.ts"
   },
   "license": "ISC",
   "type": "module",

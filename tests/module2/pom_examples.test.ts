@@ -1,6 +1,6 @@
+import type { Order } from '@models/Order.js';
+import { PageFactory } from '@pages/PageFactory.js';
 import { expect, test } from '@playwright/test';
-import type { Order } from './pages/types/Order.js';
-import { PageFactory } from './pages/Pages.js';
 
 test('POM Level 1 - An order exceeding the cash balance is rejected', async ({ page }) => {
     const { stockTradingPage } = new PageFactory(page);
@@ -52,7 +52,7 @@ test('POM Level 2 - An order exceeding the cash balance is rejected', async ({ p
     await expect(stockTradingPage.portfolioRows()).toHaveCount(0);
 });
 
-test('Navigation opens Analytics and returns to Trade', async ({ page }) => {
+test('Navigation opens Analytics and returns to Trade', { tag: '@smoke' }, async ({ page }) => {
     const { stockTradingPage, analyticsPage } = new PageFactory(page);
 
     await stockTradingPage.goto();
@@ -75,7 +75,7 @@ test('Order value is recalculated when price and quantity are entered', async ({
     expect(Number(await stockTradingPage.getOrderValue())).toBe(200);
 });
 
-test('A successful buy updates the cash balance and portfolio', async ({ page }) => {
+test('A successful buy updates the cash balance and portfolio', { tag: '@smoke' }, async ({ page }) => {
     const { stockTradingPage } = new PageFactory(page);
 
     await stockTradingPage.goto();
@@ -92,8 +92,7 @@ test('A successful buy updates the cash balance and portfolio', async ({ page })
 
     await stockTradingPage.createOrder(order);
 
-    expect(await stockTradingPage.getCashBalance())
-        .toBeCloseTo(cashBalanceBefore - marketPrice, 2);
+    expect(await stockTradingPage.getCashBalance()).toBeCloseTo(cashBalanceBefore - marketPrice, 2);
     await expect(stockTradingPage.portfolioRows()).toHaveCount(1);
 });
 

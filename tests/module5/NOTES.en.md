@@ -8,28 +8,29 @@
 
 ## Lectures
 
-| Lecture | Takeaway |
-|---|---|
-| Authentication complexities | Why login in tests is a problem of its own |
-| Managing secrets with dotenv | Secrets go in `.env`, not in code |
-| Better secrets with dotenvx | `.env` is encrypted, so it can be committed |
-| AI knows your secrets | AI tools read project files, including `.env` |
+| Lecture                      | Takeaway                                      |
+| ---------------------------- | --------------------------------------------- |
+| Authentication complexities  | Why login in tests is a problem of its own    |
+| Managing secrets with dotenv | Secrets go in `.env`, not in code             |
+| Better secrets with dotenvx  | `.env` is encrypted, so it can be committed   |
+| AI knows your secrets        | AI tools read project files, including `.env` |
 
 ## 1. Authentication complexities
 
 Problems with logging in through the UI in every test:
+
 - **slow:** +2–5 s per test, tens of minutes across 500 tests;
 - **flaky:** the login form becomes an extra point of failure for every test;
 - **MFA, CAPTCHA, SSO:** you can't (and shouldn't) automate them in every test.
 
 Common solutions (the course may cover only some):
 
-| Approach | Idea |
-|---|---|
-| `storageState` | Log in **once**, save cookies/localStorage to a file, reuse it in all tests |
-| Setup project | A separate config "project" logs in; the others depend on it via `dependencies` |
-| API login | Send `request.post('/login')` instead of using the UI: faster and more stable |
-| Test accounts | A dedicated user per environment or worker, without MFA |
+| Approach       | Idea                                                                            |
+| -------------- | ------------------------------------------------------------------------------- |
+| `storageState` | Log in **once**, save cookies/localStorage to a file, reuse it in all tests     |
+| Setup project  | A separate config "project" logs in; the others depend on it via `dependencies` |
+| API login      | Send `request.post('/login')` instead of using the UI: faster and more stable   |
+| Test accounts  | A dedicated user per environment or worker, without MFA                         |
 
 ```ts
 // playwright.config.ts (outline)
@@ -51,17 +52,17 @@ APP_PASSWORD=s3cret
 
 ```ts
 // playwright.config.ts
-import 'dotenv/config';          // loads .env into process.env
+import 'dotenv/config'; // loads .env into process.env
 
 // in a test
 await page.getByLabel('Username').fill(process.env.APP_USERNAME!);
 ```
 
-| File | In git? | Purpose |
-|---|---|---|
-| `.env` (plain text) | ❌ (in `.gitignore`) | Real values on your machine |
-| `.env.example` | ✅ | Template with empty values: what needs to be filled in |
-| CI | — | Values come from pipeline secrets (GitHub Actions secrets, etc.) |
+| File                | In git?              | Purpose                                                          |
+| ------------------- | -------------------- | ---------------------------------------------------------------- |
+| `.env` (plain text) | ❌ (in `.gitignore`) | Real values on your machine                                      |
+| `.env.example`      | ✅                   | Template with empty values: what needs to be filled in           |
+| CI                  | —                    | Values come from pipeline secrets (GitHub Actions secrets, etc.) |
 
 **Downsides of dotenv:** `.env` sits on disk in plain text, and sharing it with teammates is manual (sending it in a chat = a leak).
 
@@ -85,14 +86,14 @@ baseURL: process.env.BASE_URL,
 
 Log line on every run: `⟐ injected env (4) from .env (03B BF3) via .env.keys`. Here 4 = `DOTENV_PUBLIC_KEY` + 3 variables. Workers print `(0)`: they inherit the variables from the main process.
 
-| File | In git? | Contents |
-|---|---|---|
-| `.env` | ✅ | `DOTENV_PUBLIC_KEY=...` + encrypted values `encrypted:...` |
-| `.env.example` | ✅ | Keys without values |
-| `.env.keys` | ❌ **never** | `DOTENV_PRIVATE_KEY=...`, the key for decryption |
-| CI | — | Only one secret: `DOTENV_PRIVATE_KEY` |
+| File           | In git?      | Contents                                                   |
+| -------------- | ------------ | ---------------------------------------------------------- |
+| `.env`         | ✅           | `DOTENV_PUBLIC_KEY=...` + encrypted values `encrypted:...` |
+| `.env.example` | ✅           | Keys without values                                        |
+| `.env.keys`    | ❌ **never** | `DOTENV_PRIVATE_KEY=...`, the key for decryption           |
+| CI             | —            | Only one secret: `DOTENV_PRIVATE_KEY`                      |
 
-**Two keys:** anyone can *encrypt* with the public key, but only the private key can *decrypt*. That's why the encrypted `.env` is safe to commit, and the only secret left is `.env.keys`.
+**Two keys:** anyone can _encrypt_ with the public key, but only the private key can _decrypt_. That's why the encrypted `.env` is safe to commit, and the only secret left is `.env.keys`.
 
 **Pitfall we hit:** `npx dotenvx` run outside the project folder tries to download a package called `dotenvx` from npm (404). `npx` downloads and runs unknown packages: a typosquatting risk. Run it from the project root, or use `npx --no-install dotenvx ...`.
 
@@ -103,6 +104,7 @@ Multiple environments: `.env.staging` + the key `DOTENV_PRIVATE_KEY_STAGING`.
 AI assistants (Claude Code, Copilot, Cursor) read project files to understand context. A plain-text `.env` can end up in a request to the AI provider.
 
 Protection:
+
 - **dotenvx:** only ciphertext on disk, nothing to read;
 - **deny read access for the agent:** in Claude Code, a `permissions.deny` rule with `Read(./.env*)` in `.claude/settings.json`;
 - **never paste secrets into a chat** or ask AI to "fill in the password";

@@ -6,26 +6,28 @@
 
 ## Three kinds of breakage
 
-| Breakage | What it looks like | Cause | Lecture |
-|---|---|---|---|
-| **False pass** | A green test that checked nothing | Missing `await`, `forEach(async)` | Remember awaits |
-| **Flaky** | Red, then green, with no code changes | Reading a value too early, `waitForTimeout`, clicking before hydration | Avoid bad waiting, Waiting for hydration |
-| **Brittle** | Fails after a harmless markup change | `.btn-success`, `nth-child`, XPath by nesting | Use better locators |
+| Breakage       | What it looks like                    | Cause                                                                  | Lecture                                  |
+| -------------- | ------------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------- |
+| **False pass** | A green test that checked nothing     | Missing `await`, `forEach(async)`                                      | Remember awaits                          |
+| **Flaky**      | Red, then green, with no code changes | Reading a value too early, `waitForTimeout`, clicking before hydration | Avoid bad waiting, Waiting for hydration |
+| **Brittle**    | Fails after a harmless markup change  | `.btn-success`, `nth-child`, XPath by nesting                          | Use better locators                      |
 
 Each file in this folder has `BAD:` / `GOOD:` pairs. `test.fail(...)` means "expected to fail": it demonstrates the anti-pattern while keeping the run green.
 
 ## 1. Remember awaits — `01_awaits.test.ts`
 
 ```ts
-expect(locator).toHaveText('x');          // BAD: no await → "Test ended." (red, but confusing)
-await expect(locator).toHaveText('x');    // GOOD
+expect(locator).toHaveText('x'); // BAD: no await → "Test ended." (red, but confusing)
+await expect(locator).toHaveText('x'); // GOOD
 
-['MSFT', 'AAPL'].forEach(async (t) => {   // BAD: FALSE GREEN
+['MSFT', 'AAPL'].forEach(async (t) => {
+    // BAD: FALSE GREEN
     await po.selectTicker(t);
-    await expect(po.currentPrice()).toHaveText('0');   // obviously wrong, yet the test is green
+    await expect(po.currentPrice()).toHaveText('0'); // obviously wrong, yet the test is green
 });
 
-for (const t of ['MSFT', 'AAPL']) {       // GOOD
+for (const t of ['MSFT', 'AAPL']) {
+    // GOOD
     await po.selectTicker(t);
     await expect(po.currentPrice()).toHaveText(/^\d+$/);
 }
@@ -35,7 +37,7 @@ for (const t of ['MSFT', 'AAPL']) {       // GOOD
 
 **Experiment:** add `waitForTimeout(5000)` after the `forEach` and the test turns **red** (`Expected "0"`, `Received "359"`). The pause gives the abandoned callbacks time to run. Lesson: this bug "fixes" and "breaks" itself because of unrelated changes, so it looks like magic or flakiness.
 
-**Real-run finding: it breaks its neighbors.** In the HTML report, a *different* test failed, `03_waiting › BAD: hardcoded waitForTimeout`, with someone else's stack trace:
+**Real-run finding: it breaks its neighbors.** In the HTML report, a _different_ test failed, `03_waiting › BAD: hardcoded waitForTimeout`, with someone else's stack trace:
 
 ```
 Error: locator.click: Test ended.
@@ -52,25 +54,33 @@ It happened because the config has `slowMo: 1000` and `headless: false`: the cli
 
 **Summary: `forEach(async)` has three faces:**
 
-| # | Effect | What it looks like |
-|---|---|---|
-| 1 | False pass | The test itself is green and checked nothing |
-| 2 | Magic | A pause after it makes the test red |
-| 3 | Breaks neighbors | An innocent test in another file fails with a foreign stack trace, indistinguishable from flakiness |
+| #   | Effect           | What it looks like                                                                                  |
+| --- | ---------------- | --------------------------------------------------------------------------------------------------- |
+| 1   | False pass       | The test itself is green and checked nothing                                                        |
+| 2   | Magic            | A pause after it makes the test red                                                                 |
+| 3   | Breaks neighbors | An innocent test in another file fails with a foreign stack trace, indistinguishable from flakiness |
 
 > If a test fails and the stack trace points to another file, look for a missing `await` or `forEach(async)` in the test that ran **before** it in the same worker (the report shows "Executed in Worker #N").
 
 That's why the demo test is now `test.skip`. To see the false green, remove `.skip` and run the file alone: `npx playwright test tests/module4/01_awaits.test.ts -g forEach`.
 
-**Tooling:** `@typescript-eslint/no-floating-promises`. Biome does not catch this case (verified).
+**Tooling** (the Biome column is verified in this project; typescript-eslint is not installed here):
+
+| What is missing                      | Biome `noPlaywrightMissingAwait` (`npm run lint`) | `@typescript-eslint/no-floating-promises` |
+| ------------------------------------ | ------------------------------------------------- | ----------------------------------------- |
+| `await` before `expect(...).toX()`   | ✅ catches                                        | ✅ catches                                |
+| `await` before `page.goto` / `click` | ❌                                                | ✅ catches                                |
+| `forEach(async ...)`                 | ❌                                                | ✅ catches (with `no-misused-promises`)   |
+
+In `01_awaits.test.ts` the intentional bug is marked `// biome-ignore ... : intentional anti-pattern` so the linter doesn't fail on the demo.
 
 ## 2. Use better locators — `02_locators.test.ts`
 
-| BAD (tied to markup) | GOOD (what the user sees) |
-|---|---|
-| `#stock-list li:nth-child(1)`: breaks if the order changes | `getByTestId('stock-list').getByRole('listitem').filter({ hasText: 'MSFT' })` |
-| `.btn-success`: breaks if the color changes | `getByRole('button', { name: 'Buy', exact: true })` |
-| `//div[@id="trade-panel"]/div[1]/input`: breaks with an extra wrapper | `getByLabel('Limit Price')` |
+| BAD (tied to markup)                                                  | GOOD (what the user sees)                                                     |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `#stock-list li:nth-child(1)`: breaks if the order changes            | `getByTestId('stock-list').getByRole('listitem').filter({ hasText: 'MSFT' })` |
+| `.btn-success`: breaks if the color changes                           | `getByRole('button', { name: 'Buy', exact: true })`                           |
+| `//div[@id="trade-panel"]/div[1]/input`: breaks with an extra wrapper | `getByLabel('Limit Price')`                                                   |
 
 **Priority:** `getByRole` > `getByLabel` / `getByText` > `getByTestId` > CSS / XPath.
 
@@ -81,42 +91,42 @@ Both tests are green today: brittleness only shows when things change.
 The app renders the balance 1.5 s after the page loads.
 
 ```ts
-expect(await cash.textContent()).toBe('10000.00');       // BAD: snapshot right now → ''
+expect(await cash.textContent()).toBe('10000.00'); // BAD: snapshot right now → ''
 expect(await page.getByText('10000.00').isVisible()).toBe(true); // BAD: isVisible doesn't wait
-await page.waitForTimeout(2000);                          // BAD: always 2 s, may be too short on CI
+await page.waitForTimeout(2000); // BAD: always 2 s, may be too short on CI
 
-await expect(cash).toHaveText('10000.00');                // GOOD: retries for up to 5 s
-await expect.poll(() => page.evaluate(() => sessionStorage.getItem('cash')))
-    .toBe('10000.00');                                    // GOOD: retry for NON-locators
+await expect(cash).toHaveText('10000.00'); // GOOD: retries for up to 5 s
+await expect.poll(() => page.evaluate(() => sessionStorage.getItem('cash'))).toBe('10000.00'); // GOOD: retry for NON-locators
 ```
 
-| Doesn't wait (snapshot) | Waits (retry) |
-|---|---|
-| `locator.isVisible()` | `expect(locator).toBeVisible()` |
-| `locator.textContent()` | `expect(locator).toHaveText()` |
-| `locator.count()` | `expect(locator).toHaveCount()` |
-| any `expect(value)` | `expect.poll(() => value)` |
+| Doesn't wait (snapshot) | Waits (retry)                   |
+| ----------------------- | ------------------------------- |
+| `locator.isVisible()`   | `expect(locator).toBeVisible()` |
+| `locator.textContent()` | `expect(locator).toHaveText()`  |
+| `locator.count()`       | `expect(locator).toHaveCount()` |
+| any `expect(value)`     | `expect.poll(() => value)`      |
 
 ## 4. Waiting for hydration — `04_hydration.test.ts`
 
 **Hydration** is the moment JavaScript attaches event handlers to HTML that's already on the screen. Before that, a button is visible and clickable for Playwright, but the click is **lost**.
 
-Auto-waiting doesn't help: it checks that the element is *visible, enabled and stable*, not that it *works*.
+Auto-waiting doesn't help: it checks that the element is _visible, enabled and stable_, not that it _works_.
 
 ```ts
 await po.goto();
-await po.selectTicker('MSFT');                    // BAD: click before hydration, the panel never opens
+await po.selectTicker('MSFT'); // BAD: click before hydration, the panel never opens
 
-await expect(po.cashBalance()).not.toBeEmpty();   // GOOD #1: wait for an "app is ready" signal
+await expect(po.cashBalance()).not.toBeEmpty(); // GOOD #1: wait for an "app is ready" signal
 await po.selectTicker('MSFT');
 
-await expect(async () => {                        // GOOD #2: no signal → retry action + check together
+await expect(async () => {
+    // GOOD #2: no signal → retry action + check together
     await po.selectTicker('MSFT');
     await expect(po.currentPrice()).toBeVisible({ timeout: 500 });
 }).toPass({ timeout: 5000 });
 ```
 
-**How it's simulated:** the app uses jQuery and initializes instantly. `helpers/slowHydration.ts` intercepts `app.js` with `page.route` and wraps it in `setTimeout(..., 1500)`.
+**How it's simulated:** the app uses jQuery and initializes instantly. `src/helpers/slowHydration.ts` intercepts `app.js` with `page.route` and wraps it in `setTimeout(..., 1500)`.
 
 ## 5 rules
 

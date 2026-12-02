@@ -6,26 +6,28 @@
 
 ## Lectures
 
-| Lecture | Takeaway |
-|---|---|
-| POM: One pattern, many variations | POM is not one template but a ladder of levels. The higher the level, the fewer details in the test |
-| Using AI to write scripts without POM | Without context, AI generates raw scripts: locators get copied into every test |
-| **Level 1: Encapsulating the locators** | Locators move into the page class |
-| **Level 2: Encapsulating the actions** | Sequences of actions become methods |
-| **Level 3: Encapsulating assertions** | Assertions also become page methods, but carefully (see below) |
-| Using AI with POM | Give AI your Page Objects as context, and generated tests reuse the methods instead of creating new locators |
-| Breaking up page classes | Shared parts (navigation) move into components |
-| Creating custom types | Test data gets a type (`Order`) |
-| Creating a page factory | One object creates all pages at once |
+| Lecture                                 | Takeaway                                                                                                     |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| POM: One pattern, many variations       | POM is not one template but a ladder of levels. The higher the level, the fewer details in the test          |
+| Using AI to write scripts without POM   | Without context, AI generates raw scripts: locators get copied into every test                               |
+| **Level 1: Encapsulating the locators** | Locators move into the page class                                                                            |
+| **Level 2: Encapsulating the actions**  | Sequences of actions become methods                                                                          |
+| **Level 3: Encapsulating assertions**   | Assertions also become page methods, but carefully (see below)                                               |
+| Using AI with POM                       | Give AI your Page Objects as context, and generated tests reuse the methods instead of creating new locators |
+| Breaking up page classes                | Shared parts (navigation) move into components                                                               |
+| Creating custom types                   | Test data gets a type (`Order`)                                                                              |
+| Creating a page factory                 | One object creates all pages at once                                                                         |
 
 ## POM levels in your code
 
 Before (`module1/sample.test.ts`): everything is in the test.
+
 ```ts
 await page.getByTestId('stock-list').getByRole('listitem').filter({ hasText: 'MSFT' }).click();
 ```
 
-**Level 1, locators** (`StockTradingPage2.ts`): the test still clicks, but doesn't know the selectors.
+**Level 1, locators** (`src/pages/StockTradingPage.ts`): the test still clicks, but doesn't know the selectors.
+
 ```ts
 tickerItem(ticker: string): Locator {
     return this.page.getByTestId('stock-list').getByRole('listitem').filter({ hasText: ticker });
@@ -35,6 +37,7 @@ await stockTradingPage.tickerItem('MSFT').click();
 ```
 
 **Level 2, actions**: the test reads like a scenario.
+
 ```ts
 async selectTicker(ticker: string) { await this.tickerItem(ticker).click(); }
 async createOrder(order: Order) { /* fill price, fill qty, Buy/Sell */ }
@@ -49,11 +52,14 @@ await stockTradingPage.createOrder({ price: '100', quantity: '1', side: 'Buy' })
 
 ## Components: breaking up pages
 
-`NavigationSection.ts`: the navigation exists on both pages, so it is a separate class that a page *contains*:
+`NavigationSection.ts`: the navigation exists on both pages, so it is a separate class that a page _contains_:
+
 ```ts
 export class StockTradingPage {
     readonly navigation: NavigationSection;
-    constructor(page: Page) { this.navigation = new NavigationSection(page); }
+    constructor(page: Page) {
+        this.navigation = new NavigationSection(page);
+    }
 }
 // test:
 await stockTradingPage.navigation.clickAnalyticsLink();
@@ -62,24 +68,28 @@ This is **composition** ("the page has a menu"), not inheritance.
 
 ## Custom types
 
-`types/Order.ts`:
+`src/models/Order.ts`:
+
 ```ts
 export interface Order {
     price: string;
     quantity: string;
-    side: 'Buy' | 'Sell';   // union type: a typo like 'buy' won't compile
+    side: 'Buy' | 'Sell'; // union type: a typo like 'buy' won't compile
 }
 ```
 Instead of `createOrder(price, qty, side, ...)` with many parameters, you pass one object: readable and easy to extend.
 
 ## Page Factory
 
-`Pages.ts`:
+`src/pages/PageFactory.ts`:
+
 ```ts
 export class PageFactory {
     readonly stockTradingPage: StockTradingPage;
     readonly analyticsPage: AnalyticsPage;
-    constructor(page: Page) { /* new ... for each page */ }
+    constructor(page: Page) {
+        /* new ... for each page */
+    }
 }
 // test:
 const { stockTradingPage, analyticsPage } = new PageFactory(page);
@@ -94,7 +104,7 @@ Downside: you still write `new PageFactory(page)` in every test. Module 3 (fixtu
 ## Interview answers
 
 **Q: What is the Page Object Model and why use it?**
-POM separates *what* a test checks from *how* it interacts with the page. Each page or component gets a class that holds its locators and actions. Tests become readable, and when the UI changes I update one class instead of every test.
+POM separates _what_ a test checks from _how_ it interacts with the page. Each page or component gets a class that holds its locators and actions. Tests become readable, and when the UI changes I update one class instead of every test.
 
 **Q: Should assertions live in page objects?**
 Mostly no. I keep assertions in the test so it is clear what it verifies. I put only reusable composite checks into the page object, for example "the order was rejected", if many tests need exactly that.
