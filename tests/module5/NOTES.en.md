@@ -2,142 +2,189 @@
 
 🇷🇺 Russian version: [NOTES.md](NOTES.md)
 
-> ⚠️ **Draft written before watching.** Based on the lecture titles and common Playwright practice; I didn't see the videos. Verify details against the course, especially the dotenvx commands.
-
-> **Key idea:** test usernames and passwords are secrets. They must not live in code, in git, or in plain text on a disk that an AI assistant reads.
+> **Key idea:** this module is not about _how_ to log in, but about _where_ tokens, passwords and keys live. The security ladder: hardcoded in code → `.env` (dotenv) → encrypted `.env` (dotenvx) + private key **outside the repo** → care with AI agents.
 
 ## Lectures
 
-| Lecture                      | Takeaway                                      |
-| ---------------------------- | --------------------------------------------- |
-| Authentication complexities  | Why login in tests is a problem of its own    |
-| Managing secrets with dotenv | Secrets go in `.env`, not in code             |
-| Better secrets with dotenvx  | `.env` is encrypted, so it can be committed   |
-| AI knows your secrets        | AI tools read project files, including `.env` |
+| Lecture                      | Takeaway                                                                                                          |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Authentication complexities  | There are many auth mechanisms and no universal demo → read playwright.dev/docs/auth. The module is about secrets |
+| Managing secrets with dotenv | A hardcoded token stays in git history forever. dotenv moves it to `.env`, but in plain text                      |
+| Better secrets with dotenvx  | `.env` is encrypted and committed. The private key leaves the repo entirely                                       |
+| AI knows your secrets        | An agent can print a secret with `console.log` and read it from the terminal                                      |
 
 ## 1. Authentication complexities
 
-Problems with logging in through the UI in every test:
+There are many auth mechanisms: username/password, OAuth and social login (Google, GitHub), MFA, API and bearer tokens, SSO. Any demo covers only some of them, so the author points to the docs:
 
-- **slow:** +2–5 s per test, tens of minutes across 500 tests;
-- **flaky:** the login form becomes an extra point of failure for every test;
-- **MFA, CAPTCHA, SSO:** you can't (and shouldn't) automate them in every test.
+| Page                       | What's there                                                                                                                             |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `playwright.dev/docs/auth` | Log in through the UI → save the state to JSON → reuse it in all tests; log in via API to speed things up; when to choose which approach |
+| HTTP authentication page   | HTTP-level credentials, passed as headers                                                                                                |
 
-Common solutions (the course may cover only some):
+The key warning from the docs: **don't commit sensitive data, including saved browser state.** That is where the module's topic starts.
 
-| Approach       | Idea                                                                            |
-| -------------- | ------------------------------------------------------------------------------- |
-| `storageState` | Log in **once**, save cookies/localStorage to a file, reuse it in all tests     |
-| Setup project  | A separate config "project" logs in; the others depend on it via `dependencies` |
-| API login      | Send `request.post('/login')` instead of using the UI: faster and more stable   |
-| Test accounts  | A dedicated user per environment or worker, without MFA                         |
+Why the module is about secrets, not login mechanics (the author's 3 reasons):
 
-```ts
-// playwright.config.ts (outline)
-projects: [
-    { name: 'setup', testMatch: /auth\.setup\.ts/ },
-    { name: 'chromium', use: { storageState: 'playwright/.auth/user.json' }, dependencies: ['setup'] },
-],
-```
+1. The Playwright docs have no dedicated page on secrets management.
+2. Login mechanics differ per app; secrets management principles are universal.
+3. Getting secrets wrong is costly.
 
-> A saved session is a secret too. Your `.gitignore` already has `/playwright/.auth/`, so the path above matches it.
+> Your `.gitignore` already has `/playwright/.auth/`: that's the folder for saved state from the docs.
 
 ## 2. Managing secrets with dotenv
 
+**The most common mistake:** a token is hardcoded in the code → committed → it's **in git history forever**, even if you delete it later. There are tools that scan repository histories, so sooner or later it gets found.
+
+> **If that happens, rotate the key immediately:** invalidate the old one where it was issued and generate a new one. Just deleting it from the code isn't enough.
+
+Steps from the lecture:
+
+```bash
+npm install dotenv
+```
+
 ```env
-# .env with plain text: NOT committed
-APP_USERNAME=test.user
-APP_PASSWORD=s3cret
+# .env at the project root (the location matters; it's the convention)
+API_TOKEN=...
+```
+
+```gitignore
+.env
 ```
 
 ```ts
-// playwright.config.ts
-import 'dotenv/config'; // loads .env into process.env
+// playwright.config.ts, at the top: runs once when the config loads
+import dotenv from 'dotenv';
+dotenv.config(); // every KEY=value pair from .env goes into process.env
 
 // in a test
-await page.getByLabel('Username').fill(process.env.APP_USERNAME!);
+process.env.API_TOKEN;
 ```
 
-| File                | In git?              | Purpose                                                          |
-| ------------------- | -------------------- | ---------------------------------------------------------------- |
-| `.env` (plain text) | ❌ (in `.gitignore`) | Real values on your machine                                      |
-| `.env.example`      | ✅                   | Template with empty values: what needs to be filled in           |
-| CI                  | —                    | Values come from pipeline secrets (GitHub Actions secrets, etc.) |
-
-**Downsides of dotenv:** `.env` sits on disk in plain text, and sharing it with teammates is manual (sending it in a chat = a leak).
+**The author's verdict: not good enough.** You're one mistake away from a leak: someone removes the `.gitignore` entry or commits `.env` by accident. The secret sits in plain text on disk, inside the project.
 
 ## 3. Better secrets with dotenvx
 
-Idea: the values in `.env` are **encrypted**, so the file can be committed. Only someone with the private key can decrypt it.
+dotenvx was created by the author of dotenv when he decided dotenv wasn't secure enough (the course author recommends its ~14-page whitepaper).
 
-What we did in this project:
+**Idea:** the secret **is committed**, but encrypted. The same `.env` contains the public key. Without the private key, the pair is useless.
 
 ```bash
-npm i -D @dotenvx/dotenvx
-npx dotenvx encrypt                          # encrypts the values in .env (choose "Local" key custody)
+npm install @dotenvx/dotenvx
+npx dotenvx encrypt
 ```
+
+After `encrypt`:
+
+| File        | Contents                                                      | What to do                           |
+| ----------- | ------------------------------------------------------------- | ------------------------------------ |
+| `.env`      | Overwritten: `DOTENV_PUBLIC_KEY` + `encrypted:…` values       | ✅ commit                            |
+| `.env.keys` | `DOTENV_PRIVATE_KEY=…`. **The variable name must not change** | ❌ **remove from the repo entirely** |
+
+### The lecture's main point: where the private key goes
+
+Keeping `.env.keys` in the project and adding it to `.gitignore` is **no safer** than dotenv. Before, the plain-text secret was at risk; now the master key is at exactly the same risk. The whole point is to move the key **outside the repository**.
+
+| Where                                     | When                                                           |
+| ----------------------------------------- | -------------------------------------------------------------- |
+| A secrets vault with restricted access    | In companies: solutions from Microsoft and specialized vendors |
+| Environment variable `DOTENV_PRIVATE_KEY` | As in the author's demo (Windows: `setx DOTENV_PRIVATE_KEY …`) |
+| CI secret                                 | `secrets.DOTENV_PRIVATE_KEY` in GitHub Actions                 |
+
+After that, `.env.keys` is **deleted** from the project.
+
+> On Windows, after `setx` you need to **restart** VS Code, not just reload the window, or the variable won't be picked up. On macOS, the same applies to IDEA after editing `~/.zshrc`.
+
+Loading it:
 
 ```ts
-// playwright.config.ts, first lines
-import '@dotenvx/dotenvx/config';            // reads .env, decrypts it with .env.keys
-// ...
-baseURL: process.env.BASE_URL,
+import '@dotenvx/dotenvx/config'; // the /config suffix: no need to call config()
 ```
 
-Log line on every run: `⟐ injected env (4) from .env (03B BF3) via .env.keys`. Here 4 = `DOTENV_PUBLIC_KEY` + 3 variables. Workers print `(0)`: they inherit the variables from the main process.
+In the demo the author imports it in a test file, but recommends the global `playwright.config.ts`, as in your project. Check: if the key isn't found, `process.env` holds `encrypted:…`; if it is, the decrypted value.
 
-| File           | In git?      | Contents                                                   |
-| -------------- | ------------ | ---------------------------------------------------------- |
-| `.env`         | ✅           | `DOTENV_PUBLIC_KEY=...` + encrypted values `encrypted:...` |
-| `.env.example` | ✅           | Keys without values                                        |
-| `.env.keys`    | ❌ **never** | `DOTENV_PRIVATE_KEY=...`, the key for decryption           |
-| CI             | —            | Only one secret: `DOTENV_PRIVATE_KEY`                      |
+**Protects against:** repo leaks and accidental commits. Whoever clones the repo gets an encrypted blob.
+**Doesn't protect against:** malware on the machine or physical access to an unlocked computer (the key is read from the environment). Full-disk encryption (BitLocker, FileVault) adds a layer, but that's a conversation for your security team.
 
-**Two keys:** anyone can _encrypt_ with the public key, but only the private key can _decrypt_. That's why the encrypted `.env` is safe to commit, and the only secret left is `.env.keys`.
+### In this project now
 
-**Pitfall we hit:** `npx dotenvx` run outside the project folder tries to download a package called `dotenvx` from npm (404). `npx` downloads and runs unknown packages: a typosquatting risk. Run it from the project root, or use `npx --no-install dotenvx ...`.
+|                             | Author                                    | You                                                   |
+| --------------------------- | ----------------------------------------- | ----------------------------------------------------- |
+| `.env` encrypted and in git | ✅                                        | ✅                                                    |
+| Import in the config        | ✅ recommended                            | ✅ `import '@dotenvx/dotenvx/config'`                 |
+| CI                          | —                                         | ✅ `secrets.DOTENV_PRIVATE_KEY` in the workflow       |
+| Private key                 | environment variable, `.env.keys` deleted | ⚠️ `.env.keys` is in the project folder (git-ignored) |
 
-Multiple environments: `.env.staging` + the key `DOTENV_PRIVATE_KEY_STAGING`.
+To match the author's setup on macOS:
+
+1. Save the key value in a password manager: without it, `.env` can never be decrypted.
+2. Add `export DOTENV_PRIVATE_KEY="…"` to `~/.zshrc`.
+3. Delete `.env.keys` from the project and restart IDEA and the terminal.
+4. Check: `npm test` is green and the log says `injected env (…) from .env`.
+
+The log line `⟐ injected env (4) from .env (03B BF3) via .env.keys`: 4 = `DOTENV_PUBLIC_KEY` + 3 variables; `via .env.keys` shows where the key came from. Workers print `(0)` because they inherit the variables from the main process.
+
+**Pitfall we hit:** `npx dotenvx` run outside the project folder tries to download a package called `dotenvx` from npm (404). `npx` downloads and runs unknown packages: a typosquatting risk. Run it from the project root or with `--no-install`.
 
 ## 4. AI knows your secrets
 
-AI assistants (Claude Code, Copilot, Cursor) read project files to understand context. A plain-text `.env` can end up in a request to the AI provider.
+AI tools (Copilot, Claude Code and others), especially **autonomous agents**, can read a secret even if you did everything else right.
 
-Protection:
+The scenario from the lecture:
 
-- **dotenvx:** only ciphertext on disk, nothing to read;
-- **deny read access for the agent:** in Claude Code, a `permissions.deny` rule with `Read(./.env*)` in `.claude/settings.json`;
-- **never paste secrets into a chat** or ask AI to "fill in the password";
-- if a secret leaks, **rotate** it (change it), don't just delete the file.
+```
+An agent fixes a failing test
+  → wants to inspect a variable
+  → adds console.log(process.env.API_TOKEN)
+  → runs the test and reads the terminal output (it's part of the model's context)
+  → the secret goes to the model provider's servers
+```
+
+The author shows this with Copilot: he asks it to print the token and tell him the value in chat, and it does. There's no malicious intent, but an agent could do the same on its own during a long task while you're away.
+
+Protection is layered:
+
+| Level        | Measure                                                                                                                          |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| Tool         | Restrict which files the model can read (IDE or AI tool settings). In Claude Code: `permissions.deny` in `.claude/settings.json` |
+| Network      | Some companies filter outbound traffic and strip strings that look like secrets                                                  |
+| Organization | Talk to your security team                                                                                                       |
+
+> An encrypted `.env` does **not** protect against this scenario: the agent sees the already decrypted value in `process.env`.
 
 ## Interview answers
 
 **Q: How do you handle authentication in UI tests?**
-I avoid logging in through the UI in every test because it's slow and adds a failure point. I log in once in a setup project, save the session with `storageState`, and reuse it in the other tests. Where possible, the setup logs in through the API. The login form itself gets its own dedicated tests.
+It depends on the app's mechanism, so I follow the patterns from the Playwright auth docs. Usually I log in once, save the browser state to a JSON file and reuse it across tests, or authenticate via API when the UI login is slow. The saved state contains session tokens, so it's git-ignored like any other secret. The login form itself gets its own dedicated tests.
 
 **Q: How do you manage credentials and other secrets in a test project?**
-Never in code. Values come from environment variables. Locally I use dotenvx: the `.env` file is encrypted and committed, while the private key stays in `.env.keys`, which is git-ignored. On CI, the only secret is the private key, stored in the pipeline's secret storage. A `.env.example` file documents which variables are needed.
+Never in code, because anything committed stays in git history. I use dotenvx: the `.env` file is encrypted and committed, and the private key lives outside the repository, as an environment variable locally and as a secret in CI. A `.env.example` documents which variables are needed.
 
 **Q: What's the difference between dotenv and dotenvx?**
-dotenv loads a plain-text `.env` into `process.env`, so the file must never be committed and has to be shared manually. dotenvx adds public-key encryption: values are encrypted, the file can live in git, and only the holder of the private key can decrypt it.
+dotenv loads a plain-text `.env` into `process.env`; the file must be git-ignored, and you're one mistake away from a leak. dotenvx encrypts the values with a public key, so the file can live in git, and only the holder of the private key can decrypt it. The private key must not be kept in the repo, not even git-ignored, or it's just as exposed as the plain secret was.
 
-**Q: A password was committed to git. What do you do?**
-Rotate the password first, because it's in the git history even after the file is deleted. Then remove it from the code, move it to an environment variable or encrypted `.env`, and, if needed, clean the history.
+**Q: A token was committed to git. What do you do?**
+Rotate it immediately: invalidate it where it was issued and generate a new one. It stays in the git history even after the file is deleted, and there are tools that scan repositories for exactly that. Then move it to an environment variable or encrypted `.env`.
 
-**Q: Are there security risks with AI coding assistants?**
-Yes: they read workspace files, so plain-text secrets can be sent to the provider. I keep secrets encrypted on disk, deny the agent read access to env files, and never paste credentials into prompts.
+**Q: What are the security risks of AI coding assistants?**
+An agent can expose a decrypted secret while debugging, for example by adding a `console.log` and reading the terminal output, which becomes part of the model's context. Encryption at rest doesn't help there. Mitigations are layered: restrict which files the tool can read, filter outbound traffic at the network level, and agree on rules with the security team.
 
-## Self-check (after watching)
+## Self-check
 
-1. Why is logging in through the UI in every test a bad idea? Give 2 reasons.
-2. Which of these are committed: `.env` (dotenv), `.env.example`, `.env` (dotenvx), `.env.keys`?
-3. Which single secret does CI need with dotenvx?
-4. A secret was committed to git. Is deleting the file in a new commit enough?
+1. A token was committed and then removed in the next commit. Is that enough?
+2. Why does the author consider dotenv not good enough?
+3. After `npx dotenvx encrypt`, which of these is committed: `.env`, `.env.keys`?
+4. Why shouldn't `.env.keys` stay in the project, even if git-ignored?
+5. What doesn't dotenvx protect against?
+6. How can an AI agent leak a secret when the `.env` files are encrypted?
 
 <details><summary>Answers</summary>
 
-1. Slow (seconds × hundreds of tests) and flaky (an extra point of failure). Plus MFA/CAPTCHA.
-2. `.env.example` and the dotenvx `.env` (encrypted). A plain-text `.env` and `.env.keys`, never.
-3. `DOTENV_PRIVATE_KEY`.
-4. No: it stays in the git history. The secret must be rotated.
+1. No: the token stays in git history. It must be rotated.
+2. The secret sits in plain text on disk inside the project; one mistake (`.gitignore`, an accidental commit) and it leaks.
+3. Only `.env` (encrypted, with the public key). `.env.keys`, never.
+4. Then the master key is at the same risk the plain-text secret used to be. The key must live outside the repo: a vault, an environment variable, a CI secret.
+5. Malware and physical access to an unlocked machine: the key is read from the environment.
+6. It adds a `console.log` of the decrypted value, reads the terminal output, and the secret ends up in the model's context.
 </details>
