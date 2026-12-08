@@ -1,0 +1,45 @@
+- generic [active] [ref=e1]:
+  - navigation [ref=e2]:
+    - generic [ref=e4]:
+      - link "Trade" [ref=e5] [cursor=pointer]:
+        - /url: index.html
+      - link "Analytics" [ref=e6] [cursor=pointer]:
+        - /url: analytics.html
+  - generic [ref=e8]:
+    - list [ref=e10]:
+      - listitem [ref=e11]: "MSFT: Microsoft"
+      - listitem [ref=e12]: "GOOGL: Alphabet"
+      - listitem [ref=e13]: "AMZN: Amazon"
+      - listitem [ref=e14]: "AAPL: Apple"
+      - listitem [ref=e15]: "META: Meta"
+      - listitem [ref=e16]: "WMT: Walmart"
+      - listitem [ref=e17]: "JPM: JPMorgan Chase"
+      - listitem [ref=e18]: "V: Visa"
+      - listitem [ref=e19]: "JNJ: Johnson & Johnson"
+      - listitem [ref=e20]: "ORCL: Oracle"
+      - listitem [ref=e21]: "ABBV: AbbVie Inc."
+    - generic [ref=e33]:
+      - 'heading "MSFT: Microsoft" [level=5] [ref=e34]'
+      - paragraph [ref=e35]: "Market price: $444"
+      - generic [ref=e36]:
+        - generic [ref=e37]: Limit Price
+        - spinbutton "Limit Price" [ref=e38]
+      - generic [ref=e39]:
+        - generic [ref=e40]: Quantity
+        - textbox "Quantity" [ref=e41]
+      - generic [ref=e42]:
+        - generic [ref=e43]: Value
+        - textbox "Value" [ref=e44]
+      - button "Buy" [ref=e45] [cursor=pointer]
+      - button "Sell" [ref=e46] [cursor=pointer]
+  - generic [ref=e23]:
+    - heading "Portfolio" [level=4] [ref=e24]
+    - generic [ref=e25]: "Cash: $10000.00"
+    - table [ref=e26]:
+      - rowgroup [ref=e27]:
+        - row [ref=e28]:
+          - columnheader "Ticker" [ref=e29]
+          - columnheader "Quantity" [ref=e30]
+          - columnheader "Avg Price" [ref=e31]
+          - columnheader "Total Value" [ref=e32]
+      - rowgroup

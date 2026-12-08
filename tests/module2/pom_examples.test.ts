@@ -64,6 +64,14 @@ test('Navigation opens Analytics and returns to Trade', { tag: '@smoke' }, async
     await expect(stockTradingPage.tickerItem('MSFT')).toBeVisible();
 });
 
+//Prompt:
+//Inspect the existing stock page object and the order-value test. The Limit Price, Quantity, and Value controls are
+// hidden until a ticker is selected. Propose the smallest change so the test selects MSFT before entering the order data.
+// Reuse the existing page object methods and show me the diff before editing. Do not create new files.
+
+//Answer:
+//No change is needed, so there's no diff to show. The order-value test already selects MSFT, using the existing page
+//object method, before it enters any order data.
 test('Order value is recalculated when price and quantity are entered', async ({ page }) => {
     const { stockTradingPage } = new PageFactory(page);
 
