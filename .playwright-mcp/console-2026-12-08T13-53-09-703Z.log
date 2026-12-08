@@ -1,0 +1,5 @@
+[      35ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:3000/non-existing.js:1
+[     187ms] [ERROR] Refused to execute script from 'http://localhost:3000/non-existing.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled. @ http://localhost:3000/index.html:1
+[     194ms] Error: something happened
+    at http://localhost:3000/index.html:97:15
+[     264ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:3000/favicon.ico:1
