@@ -19,6 +19,10 @@ export class AnalyticsPage {
         });
     }
 
+    analyticsMessage(): Locator {
+        return this.page.getByTestId('analytics-message');
+    }
+
     // Page methods
 
     async open(): Promise<void> {
