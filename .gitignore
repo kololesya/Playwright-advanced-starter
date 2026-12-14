@@ -11,3 +11,5 @@ node_modules/
 !.env.example
 .env.keys
 .idea/
+# Playwright CLI output (may contain credentials)
+.playwright-cli/
